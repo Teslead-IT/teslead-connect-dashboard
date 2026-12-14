@@ -36,7 +36,7 @@ export function NotificationItem({ notification, onMarkAsRead }: NotificationIte
 
             <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                 {notification.type === 'REMINDER_DUE' && (
-                    <span className="inline-flex w-fit items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-[#091590] border border-blue-100">
+                    <span className="inline-flex w-fit items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/50 text-[#091590] dark:text-blue-300 border border-blue-100 dark:border-blue-900">
                         Reminder
                     </span>
                 )}

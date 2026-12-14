@@ -50,7 +50,7 @@ export default function NotificationsPage() {
                 <div className="flex items-center justify-between">
                     <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 bg-slate-100 text-slate-600 text-[9px] font-bold uppercase tracking-wider rounded border border-slate-200">
+                            <span className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[9px] font-bold uppercase tracking-wider rounded border border-slate-200 dark:border-slate-700">
                                 System Activity
                             </span>
                             {/* {notificationsData?.meta && (
@@ -59,13 +59,13 @@ export default function NotificationsPage() {
                                 </span>
                             )} */}
                         </div>
-                        <h1 className="text-xl font-bold text-slate-900 tracking-tight">Notifications</h1>
+                        <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Notifications</h1>
                     </div>
                     <div className="flex items-center gap-2">
                         <Button
                             variant="secondary"
                             size="sm"
-                            className="h-8 text-[11px] font-bold text-slate-600 bg-white border-slate-200 shadow-sm"
+                            className="h-8 text-[11px] font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800"
                             onClick={() => refetch()}
                         >
                             <RefreshCw className={cn("w-3 h-3 mr-1.5 transition-transform", isFetching && "animate-spin")} />
@@ -76,21 +76,21 @@ export default function NotificationsPage() {
             </div>
 
             {/* List Area */}
-            <div className="flex-1 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col min-h-0 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+            <div className="flex-1 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col min-h-0 shadow-[0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-none">
                 {/* Optional: Table Style Header */}
-                <div className="flex-shrink-0 grid grid-cols-[1fr_auto] px-6 py-2 bg-slate-50 border-b border-slate-200">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Message</span>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Receipt Time</span>
+                <div className="flex-shrink-0 grid grid-cols-[1fr_auto] px-6 py-2 bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Message</span>
+                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Receipt Time</span>
                 </div>
 
-                <div className="flex-1 overflow-y-auto no-scrollbar bg-white">
+                <div className="flex-1 overflow-y-auto no-scrollbar bg-white dark:bg-slate-950">
                     {isLoading ? (
                         <div className="flex flex-col items-center justify-center py-24 space-y-4">
-                            <Loader2 className="w-10 h-10 animate-spin text-[#091590]" />
-                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Loading Activity...</p>
+                            <Loader2 className="w-10 h-10 animate-spin text-[#091590] dark:text-blue-400" />
+                            <p className="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest">Loading Activity...</p>
                         </div>
                     ) : (
-                        <div className="divide-y divide-gray-50">
+                        <div className="divide-y divide-gray-50 dark:divide-slate-800">
                             {notificationsData?.data.map((notification) => (
                                 <NotificationItem
                                     key={notification.id}
@@ -100,11 +100,11 @@ export default function NotificationsPage() {
                             ))}
                             {notificationsData?.data.length === 0 && (
                                 <div className="flex flex-col items-center justify-center py-24 text-center">
-                                    <div className="w-16 h-16 bg-gray-50 rounded-sm flex items-center justify-center mb-4 border border-gray-100">
-                                        <Loader2 className="w-8 h-8 text-gray-300" />
+                                    <div className="w-16 h-16 bg-gray-50 dark:bg-slate-800 rounded-sm flex items-center justify-center mb-4 border border-gray-100 dark:border-slate-700">
+                                        <Loader2 className="w-8 h-8 text-gray-300 dark:text-slate-600" />
                                     </div>
-                                    <h3 className="text-gray-900 font-bold">No notifications found</h3>
-                                    <p className="text-xs text-gray-400 mt-1 max-w-[200px]">We'll let you know when something happens in your workspace</p>
+                                    <h3 className="text-gray-900 dark:text-slate-100 font-bold">No notifications found</h3>
+                                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-1 max-w-[200px]">We'll let you know when something happens in your workspace</p>
                                 </div>
                             )}
                         </div>
@@ -113,17 +113,17 @@ export default function NotificationsPage() {
 
                 {/* Sticky Pagination Footer */}
                 {notificationsData?.meta && notificationsData.meta.totalPages > 1 && (
-                    <div className="flex-shrink-0 flex items-center justify-between px-6 py-3 bg-slate-50 border-t border-slate-200">
-                        <div className="flex items-center gap-3 text-[10px] font-bold text-slate-400 uppercase tracking-tight">
-                            <span>Showing Page <span className="text-slate-900 font-black">{page}</span> / {notificationsData.meta.totalPages}</span>
-                            <span className="w-1 h-1 bg-slate-300 rounded-full" />
+                    <div className="flex-shrink-0 flex items-center justify-between px-6 py-3 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center gap-3 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-tight">
+                            <span>Showing Page <span className="text-slate-900 dark:text-slate-100 font-black">{page}</span> / {notificationsData.meta.totalPages}</span>
+                            <span className="w-1 h-1 bg-slate-300 dark:bg-slate-600 rounded-full" />
                             <span>{notificationsData.meta.total} total records</span>
                         </div>
                         <div className="flex gap-2">
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                className="h-7 text-[10px] font-bold px-3 bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                                className="h-7 text-[10px] font-bold px-3 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
                                 onClick={handlePrevPage}
                                 disabled={page === 1}
                             >
@@ -132,7 +132,7 @@ export default function NotificationsPage() {
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                className="h-7 text-[10px] font-bold px-3 bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                                className="h-7 text-[10px] font-bold px-3 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
                                 onClick={handleNextPage}
                                 disabled={page >= notificationsData.meta.totalPages}
                             >
