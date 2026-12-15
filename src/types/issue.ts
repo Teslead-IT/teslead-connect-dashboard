@@ -82,6 +82,7 @@ export interface Issue {
     order: number;
     dueDate: string | null;
     startDate: string | null;
+    completedAt?: string | null;
     completionPercentage: number;
     parentIssueId?: string | null;
     projectId: string;

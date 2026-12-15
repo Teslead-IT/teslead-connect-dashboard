@@ -6,6 +6,9 @@ export type Theme = 'light' | 'dark' | 'system';
 
 export const THEME_STORAGE_KEY = 'app-theme';
 
+/** Product default — always light (not OS/system). */
+export const DEFAULT_THEME: Theme = 'light';
+
 /**
  * Get the current theme from localStorage
  */
@@ -70,11 +73,11 @@ export function initializeTheme(): void {
 
     try {
         const storedTheme = getStoredTheme();
-        const theme = storedTheme || 'light';
+        const theme = storedTheme || DEFAULT_THEME;
         applyTheme(theme);
     } catch (error) {
         console.error('Failed to initialize theme:', error);
-        applyTheme('light');
+        applyTheme(DEFAULT_THEME);
     }
 }
 
@@ -99,7 +102,9 @@ export function watchSystemTheme(callback: (theme: 'light' | 'dark') => void): (
 export const THEME_INIT_SCRIPT = `(function() {
     try {
         var stored = localStorage.getItem('${THEME_STORAGE_KEY}');
-        var isDark = stored === 'dark' || (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        // Default product theme is light when unset / invalid — never follow OS alone
+        var theme = (stored === 'light' || stored === 'dark' || stored === 'system') ? stored : '${DEFAULT_THEME}';
+        var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         var root = document.documentElement;
         if (isDark) {
             root.classList.add('dark');

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AgGridReact } from 'ag-grid-react';
 import { ColDef, ICellRendererParams, GetRowIdParams, ModuleRegistry, AllCommunityModule } from 'ag-grid-community';
 import 'ag-grid-community/styles/ag-grid.css';
@@ -8,7 +9,7 @@ import 'ag-grid-community/styles/ag-theme-alpine.css';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
-import { Plus, Search, ChevronDown, List as ListIcon, LayoutGrid, FileSpreadsheet } from 'lucide-react';
+import { Plus, ChevronDown, FileSpreadsheet } from 'lucide-react';
 import { Loader } from '@/components/ui/Loader';
 import { useProjectIssues, useCreateIssue, useUpdateIssue } from '@/hooks/use-issues';
 import { useProjectWorkflow, useProjectTasks } from '@/hooks/use-tasks';
@@ -32,6 +33,7 @@ const PRIORITY_LABELS: Record<number, string> = {
 interface IssuesTabProps {
     projectId: string;
     canCreateIssue?: boolean;
+    searchQuery?: string;
 }
 
 function IssueStatusDropdown({
@@ -132,15 +134,19 @@ function IssueStatusDropdown({
     );
 }
 
-export function IssuesTab({ projectId, canCreateIssue = true }: IssuesTabProps) {
-    const [searchQuery, setSearchQuery] = useState('');
+export function IssuesTab({ projectId, canCreateIssue = true, searchQuery = '' }: IssuesTabProps) {
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(20);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
     const [isExporting, setIsExporting] = useState(false);
+    const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
     const gridRef = useRef<AgGridReact<Issue>>(null);
     const lastStatusInteractionRef = React.useRef<number>(0);
+
+    useEffect(() => {
+        setToolbarSlot(document.getElementById('issues-toolbar-slot'));
+    }, []);
 
     const markStatusInteraction = React.useCallback(() => {
         lastStatusInteractionRef.current = Date.now();
@@ -163,6 +169,11 @@ export function IssuesTab({ projectId, canCreateIssue = true }: IssuesTabProps) 
             issue.description?.toLowerCase().includes(q)
         );
     }, [issues, searchQuery]);
+
+    // Reset to first page when parent search changes
+    useEffect(() => {
+        setPage(1);
+    }, [searchQuery]);
 
     const IssueTitleRenderer = (props: ICellRendererParams<Issue>) => {
         const issue = props.data;
@@ -335,11 +346,18 @@ export function IssuesTab({ projectId, canCreateIssue = true }: IssuesTabProps) 
     const columnDefs: ColDef[] = useMemo(() => [
         {
             headerName: 'S.No',
-            valueGetter: "node.rowIndex + 1",
+            colId: 'sno',
+            // Client row model: rowIndex is absolute across filtered rows (survives page change)
+            valueGetter: (params) => {
+                const rowIndex = params.node?.rowIndex;
+                if (rowIndex == null) return '';
+                return rowIndex + 1;
+            },
             width: 70,
             pinned: 'left',
             cellClass: 'text-gray-500 font-medium text-[11px] flex items-center justify-center',
             suppressMenu: true,
+            sortable: false,
             filter: false,
         },
         {
@@ -450,6 +468,18 @@ export function IssuesTab({ projectId, canCreateIssue = true }: IssuesTabProps) 
                 return new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             },
         },
+        {
+            field: 'completedAt',
+            headerName: 'COMPLETED AT',
+            width: 130,
+            cellRenderer: DateRenderer,
+            filter: 'agTextColumnFilter',
+            filterValueGetter: (p) => {
+                const v = p.data?.completedAt;
+                if (!v) return '';
+                return new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            },
+        },
     ], [projectId, markStatusInteraction]);
 
     const defaultColDef = useMemo(() => ({
@@ -468,6 +498,7 @@ export function IssuesTab({ projectId, canCreateIssue = true }: IssuesTabProps) 
         const api = gridRef.current?.api;
         if (api) {
             api.paginationGoToPage(clamped - 1);
+            api.refreshCells({ force: true, columns: ['sno'] });
         }
     }, [filteredIssues.length, limit]);
 
@@ -481,6 +512,7 @@ export function IssuesTab({ projectId, canCreateIssue = true }: IssuesTabProps) 
         if (api.paginationGetCurrentPage() !== clamped - 1) {
             api.paginationGoToPage(clamped - 1);
         }
+        api.refreshCells({ force: true, columns: ['sno'] });
     }, [filteredIssues, limit, page]);
 
     // Force refresh AG Grid cells when issues update (e.g. from modal)
@@ -491,65 +523,35 @@ export function IssuesTab({ projectId, canCreateIssue = true }: IssuesTabProps) 
         }
     }, [issues]);
 
+    const toolbarEl = (
+        <div className="flex items-center gap-2">
+            <button
+                type="button"
+                onClick={handleExportExcel}
+                disabled={isExporting || filteredIssues.length === 0}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 rounded-md hover:bg-emerald-50 dark:hover:bg-slate-700 transition-colors shadow-sm whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                title="Export issues to Excel"
+            >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{isExporting ? 'Exporting...' : 'Export Excel'}</span>
+            </button>
+
+            {canCreateIssue && (
+                <button
+                    onClick={() => setIsCreateModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#091590] rounded-md hover:bg-[#121033] transition-colors shadow-sm whitespace-nowrap"
+                >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Report Issue</span>
+                    <span className="sm:hidden">Report</span>
+                </button>
+            )}
+        </div>
+    );
+
     return (
         <div className="h-full flex flex-col bg-white dark:bg-slate-950">
-            {/* Header Toolbar */}
-            <div className="border-b border-gray-100 dark:border-slate-800 py-1 shrink-0">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="flex items-center justify-between w-full sm:w-auto gap-3 min-w-[140px]">
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-lg font-bold text-gray-900 dark:text-slate-100 tracking-tight">Issues</h1>
-                            <span className="bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 px-2 py-0.5 rounded-full text-[10px] font-semibold border border-gray-200 dark:border-slate-700">
-                                {filteredIssues.length}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 w-full sm:w-auto sm:flex-1 justify-between sm:justify-end">
-                        <div className="relative flex-1 sm:flex-initial sm:max-w-xs w-full lg:max-w-sm group transition-all">
-                            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-                                <Search className="w-3.5 h-3.5 text-gray-400 dark:text-slate-500 group-focus-within:text-blue-600 dark:group-focus-within:text-blue-400 transition-colors" />
-                            </div>
-                            <input
-                                type="text"
-                                placeholder="Search..."
-                                value={searchQuery}
-                                onChange={(e) => {
-                                    setSearchQuery(e.target.value);
-                                    setPage(1);
-                                }}
-                                className="block w-full pl-8 pr-3 py-1.5 border border-gray-200 dark:border-slate-700 rounded-md leading-5 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-1 focus:ring-blue-600 focus:border-blue-600 transition-all text-xs"
-                            />
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            <div className="h-5 w-px bg-gray-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
-
-                            <button
-                                type="button"
-                                onClick={handleExportExcel}
-                                disabled={isExporting || filteredIssues.length === 0}
-                                className="inline-flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-slate-700 font-medium px-3 h-8 text-xs rounded-md transition-colors duration-200 shadow-xs whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
-                                title="Export issues to Excel"
-                            >
-                                <FileSpreadsheet className="w-3.5 h-3.5" />
-                                <span className="hidden sm:inline">{isExporting ? 'Exporting...' : 'Export Excel'}</span>
-                            </button>
-
-                            {canCreateIssue && (
-                                <button
-                                    onClick={() => setIsCreateModalOpen(true)}
-                                    className="inline-flex items-center justify-center bg-[#091590] hover:bg-[#121033] text-white font-medium px-4 h-8 text-xs rounded-md ml-1 sm:ml-2 transition-colors duration-200 border border-transparent shadow-xs whitespace-nowrap"
-                                >
-                                    <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
-                                    <span className="hidden sm:inline">Report Issue</span>
-                                    <span className="sm:hidden">Report</span>
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            {toolbarSlot && createPortal(toolbarEl, toolbarSlot)}
 
             {/* Table Area */}
             <div className="flex-1 overflow-hidden bg-white dark:bg-slate-950 flex flex-col justify-between">

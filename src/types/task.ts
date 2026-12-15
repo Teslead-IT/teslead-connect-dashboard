@@ -77,6 +77,7 @@ export interface Task {
     parentId: string | null;
     priority: TaskPriority;
     dueDate: string | null;
+    completedAt?: string | null;
     assigneeIds: string[];
     assignees?: TaskAssignee[];
     testerIds?: string[];
@@ -189,6 +190,7 @@ export interface MyTask {
     testers?: MyTaskTester[];
     tags: MyTaskTag[];
     startDateTime?: string | null;
+    completedAt?: string | null;
     completionPercentage: number;
     createdAt: string;
     updatedAt: string;
