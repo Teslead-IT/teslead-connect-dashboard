@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
     type Theme,
+    DEFAULT_THEME,
     getStoredTheme,
     setStoredTheme,
     applyTheme,
@@ -20,14 +21,19 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const [theme, setThemeState] = useState<Theme>('light');
-    const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
+    const [theme, setThemeState] = useState<Theme>(DEFAULT_THEME);
+    const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>(
+        DEFAULT_THEME === 'dark' ? 'dark' : 'light'
+    );
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
         setMounted(true);
         const stored = getStoredTheme();
-        const initialTheme: Theme = stored || 'light';
+        const initialTheme: Theme = stored || DEFAULT_THEME;
+        if (!stored) {
+            setStoredTheme(DEFAULT_THEME);
+        }
         setThemeState(initialTheme);
         const effective = initialTheme === 'system' ? getSystemTheme() : initialTheme;
         setEffectiveTheme(effective);

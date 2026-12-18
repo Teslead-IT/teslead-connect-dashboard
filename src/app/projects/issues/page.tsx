@@ -422,11 +422,18 @@ export default function MyIssuesPage() {
     const columnDefs: ColDef[] = useMemo(() => [
         {
             headerName: 'S.No',
-            valueGetter: "node.rowIndex + 1",
+            colId: 'sno',
+            // Server pagination: only current page in grid → offset by page
+            valueGetter: (params) => {
+                const rowIndex = params.node?.rowIndex;
+                if (rowIndex == null) return '';
+                return (page - 1) * limit + rowIndex + 1;
+            },
             width: 70,
             pinned: 'left',
             cellClass: 'text-gray-500 font-medium text-[11px] flex items-center justify-center',
             suppressMenu: true,
+            sortable: false,
             filter: false,
         },
         {
@@ -539,7 +546,19 @@ export default function MyIssuesPage() {
                 return new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             },
         },
-    ], [markStatusInteraction]);
+        {
+            field: 'completedAt',
+            headerName: 'COMPLETED AT',
+            width: 130,
+            cellRenderer: DateRenderer,
+            filter: 'agTextColumnFilter',
+            filterValueGetter: (p) => {
+                const v = p.data?.completedAt;
+                if (!v) return '';
+                return new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            },
+        },
+    ], [markStatusInteraction, page, limit]);
 
     const defaultColDef = useMemo(() => ({
         sortable: true,
@@ -550,9 +569,9 @@ export default function MyIssuesPage() {
 
     useEffect(() => {
         if (gridRef.current?.api) {
-            gridRef.current.api.refreshCells({ force: true });
+            gridRef.current.api.refreshCells({ force: true, columns: ['sno'] });
         }
-    }, [issues]);
+    }, [issues, page, limit]);
 
     return (
         <div className="h-full flex flex-col bg-white dark:bg-slate-950">
