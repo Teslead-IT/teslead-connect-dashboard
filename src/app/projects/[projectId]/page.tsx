@@ -450,7 +450,7 @@ export default function ProjectDetailPage() {
                         <ProjectSearchBox
                             value={searchQuery}
                             onChange={setSearchQuery}
-                            placeholder="Search tasks..."
+                            placeholder={activeTab === 'issues' ? 'Search issues...' : 'Search tasks...'}
                         />
                     </div>
                 </div>
@@ -467,6 +467,7 @@ export default function ProjectDetailPage() {
                 <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                     <div id="tasks-toolbar-slot" className="flex items-center" />
                     <div id="phases-toolbar-slot" className="flex items-center" />
+                    <div id="issues-toolbar-slot" className="flex items-center" />
                 </div>
             </div>
 
@@ -517,6 +518,7 @@ export default function ProjectDetailPage() {
                         <IssuesTab
                             projectId={projectId}
                             canCreateIssue={projectPermissions.canCreateTask}
+                            searchQuery={searchQuery}
                         />
                     </div>
                 ) : (

@@ -725,6 +725,12 @@ export default function TasksPage() {
                 cellRenderer: DateRenderer,
             },
             {
+                field: 'completedAt',
+                headerName: 'COMPLETED AT',
+                width: 130,
+                cellRenderer: DateRenderer,
+            },
+            {
                 field: 'createdAt',
                 headerName: 'CREATED',
                 width: 120,
